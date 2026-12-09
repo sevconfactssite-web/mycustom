@@ -1,3 +1,37 @@
 * text=auto eol=lf
 *.png binary
 *.zip binary
+
+# The playground is a demo page; keep its 100 KB of HTML out of the language bar
+playground/** linguist-documentation
+
+# fun/: pin each silly file to its language
+fun/name.bf linguist-language=Brainfuck linguist-detectable
+fun/scramble_alphabet.befunge linguist-language=Befunge linguist-detectable
+fun/default_bpm.lol linguist-language=LOLCODE linguist-detectable
+fun/fps.cob linguist-language=COBOL linguist-detectable
+fun/namespace.hc linguist-language=HolyC linguist-detectable
+fun/loop_length.f90 linguist-language=Fortran linguist-detectable
+fun/max_width.apl linguist-language=APL linguist-detectable
+fun/nudge.fth linguist-language=Forth linguist-detectable
+fun/customizant.prolog linguist-language=Prolog linguist-detectable
+fun/update_hours.adb linguist-language=Ada linguist-detectable
+fun/image_prefix.bat linguist-language=Batchfile linguist-detectable
+fun/jumbo_limit.zig linguist-language=Zig linguist-detectable
+fun/grey_is_gray.hs linguist-language=Haskell linguist-detectable
+fun/rendering_toast.applescript linguist-language=AppleScript linguist-detectable
+fun/bracket_pairs.pas linguist-language=Pascal linguist-detectable
+fun/base_font_size.st linguist-language=Smalltalk linguist-detectable
+fun/jumbo_size.rexx linguist-language=REXX linguist-detectable
+fun/upload_name.cr linguist-language=Crystal linguist-detectable
+fun/count_effects.nim linguist-language=Nim linguist-detectable
+fun/twemoji_version.elm linguist-language=Elm linguist-detectable
+fun/default_pink.gleam linguist-language=Gleam linguist-detectable
+fun/author.io linguist-language=Io linguist-detectable
+fun/license.pony linguist-language=Pony linguist-detectable
+fun/version.idr linguist-language=Idris linguist-detectable
+fun/bpm_clamp.raku linguist-language=Raku linguist-detectable
+fun/plugin_name.ijs linguist-language=J linguist-detectable
+fun/font_limit.hack linguist-language=Hack linguist-detectable
+fun/emoji_limit.nut linguist-language=Squirrel linguist-detectable
+fun/max_swing.boo linguist-language=Boo linguist-detectable

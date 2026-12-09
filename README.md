@@ -131,6 +131,10 @@ Add fonts under **plugin settings ⚙️ → My fonts**. The first one becomes `
 
 [`playground/index.html`](playground/index.html) is a web page for trying codes and previewing how a message will look. It's also in each release zip as `playground.html`.
 
+## Why is the language bar like that
+
+The [`fun/`](fun) folder has 29 useless bits of MyCustom (its name, the default BPM, proof that grey is gray…), each rewritten in a different silly language. None of it is used by the plugin.
+
 ## Making a release
 
 1. Bump `@version` at the top of `MyCustom.plugin.js`.
