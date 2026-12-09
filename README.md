@@ -71,6 +71,12 @@ Any bracket works: `()` `[]` `{}` `<>`. Prefer menus? Select text, **right-click
 | `(#ff0000/text)` | Any hex color |
 | `(#ff5e62>#ffd23f>#00c6ff/text)` | Flowing gradient, as many colors as you like |
 | `(gradient(#f0f/#0ff)/text)` | Same, other spelling (the `/` after the bracket is optional) |
+| `(red/text)` `(hotpink/text)` `(skyblue/text)` | Any [CSS color name](https://developer.mozilla.org/docs/Web/CSS/named-color) instead of a hex code |
+| `(r/text)` `(b/text)` | Python / matplotlib one-letter codes: `b` blue, `g` green, `r` red, `c` cyan, `m` magenta, `y` yellow, `k` black, `w` white |
+| `(tab:blue/text)` `(C1/text)` | The matplotlib palette: `tab:blue` `tab:orange` `tab:green` `tab:red` `tab:purple` `tab:brown` `tab:pink` `tab:gray` `tab:olive` `tab:cyan`, or `C0` … `C9` |
+| `(red>gold>blue/text)` `(r>b/text)` | Names work in gradients too, mixed with hex if you like |
+
+One-letter codes only count when at least two letters of text follow, so `(y/n)`, `(w/o)` and `(b/c i was late)` stay as normal text.
 
 ### Whole message
 

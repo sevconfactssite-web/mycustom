@@ -21,6 +21,8 @@
  *   [glow]..[/glow]  [pulse]..[/pulse]  [glitch]..[/glitch]
  *   [color=#ff00aa]..[/color]
  *   Short form: (wave/text) (rb/text) (#ff0000/text)
+ *   Named colors work wherever a #hex does: (red/text) (hotpink/text) (red>gold>blue/text)
+ *     plus Python/matplotlib codes: (r/text) b g r c m y k w, (tab:blue/text), (C0/text) … (C9/text)
  *   Fonts: add them in the plugin settings, then (fonta/text), (fontb/text) … (fontz), (fontaa), (fontab) …
  *   (headbop/text) or (bop=120/text): squash on every beat, BPM optional (default 75)
  *   (swing/text): eased swinging   (#ff0000>#00ff00>#0000ff/text) or (gradient(#f00/#0f0)/text): flowing gradient, any number of colors
@@ -456,8 +458,35 @@ const FX_ALIAS = { rainbow: "rainbow", rb: "rainbow", wave: "wave", shake: "shak
 const FLAG_ALIAS = { shk: "shake", shake: "shake", rb: "rainbow", rainbow: "rainbow", wave: "wave", type: "type", swing: "swing", bop: "headbop", headbop: "headbop", nudge: "nudge", billboard: "bill", bill: "bill", bilr: "bilr", bilu: "bilu", bild: "bild", spin: "spin", jelly: "jelly", drunk: "drunk", scramble: "scramble", ghost: "ghost", cz: null };
 const SCRAMBLE = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&@$*?!";
 const HEX = "#[0-9a-f]{3,8}";
-// One modifier inside (mod/mod/text). Gradients first so a plain #hex doesn't swallow them.
-const TOK = "billboard|bill|bilr|bilu|bild|font[a-z]{1,4}|gradient\\((?:" + HEX + "[\\/,]?)+\\)|" + HEX + "(?:>" + HEX + ")+|(?:headbop|bop)(?:=\\d{2,3})?|rainbow|rb|wave|shake|shk|bounce|glow|pulse|glitch|swing|spin|jelly|drunk|scramble|ghost|" + HEX + "|colou?r=(?:" + HEX + "|[a-z]+)";
+/* Named colors, usable anywhere a #hex works: (red/text) (tab:blue/text) (r/text) (red>gold>blue/text)
+ * - every CSS color name (red, hotpink, skyblue, rebeccapurple …), grey and gray both work
+ * - Python / matplotlib codes: single letters b g r c m y k w, the tab: palette, and C0 … C9 */
+const CSS_COLORS = "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split(" ");
+const PY_COLORS = {
+  b: "#0000ff", g: "#008000", r: "#ff0000", c: "#00bfbf", m: "#bf00bf", y: "#bfbf00", k: "#000000", w: "#ffffff",
+  "tab:blue": "#1f77b4", "tab:orange": "#ff7f0e", "tab:green": "#2ca02c", "tab:red": "#d62728", "tab:purple": "#9467bd",
+  "tab:brown": "#8c564b", "tab:pink": "#e377c2", "tab:gray": "#7f7f7f", "tab:grey": "#7f7f7f", "tab:olive": "#bcbd22", "tab:cyan": "#17becf",
+};
+["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#7f7f7f", "#bcbd22", "#17becf"].forEach((h, i) => { PY_COLORS["c" + i] = h; });
+const NAMED = [...CSS_COLORS, ...Object.keys(PY_COLORS).filter(k => k.length > 1)].sort((a, b) => b.length - a.length).join("|");
+// One color inside a gradient: #hex, a name, or a single-letter code
+const COLOR_IN = "(?:" + HEX + "|" + NAMED + "|[bgrcmykw])(?![a-z0-9])";
+// One color on its own. A single letter only counts when real text follows it, so "(y/n)", "(w/o)", "(w/ you)" and "(b/c i was late)" stay plain text.
+const COLOR = "(?:" + HEX + "|(?:" + NAMED + ")(?![a-z0-9])|[bgrcmykw](?=\\/[^\\s\\/)\\]}>]{2}))";
+let colorCtx;
+function colorHex(name) {
+  name = name.trim().toLowerCase();
+  if (name[0] === "#") return name;
+  if (PY_COLORS[name]) return PY_COLORS[name];
+  colorCtx = colorCtx || document.createElement("canvas").getContext("2d");
+  colorCtx.fillStyle = "#000000"; colorCtx.fillStyle = name; // the browser knows every CSS name
+  return colorCtx.fillStyle;
+}
+// One modifier inside (mod/mod/text). Gradients first so a single color doesn't swallow them.
+const tokPattern = single => "billboard|bill|bilr|bilu|bild|font[a-z]{1,4}|gradient\\((?:" + COLOR_IN + "[\\/,]?)+\\)|" + COLOR_IN + "(?:>" + COLOR_IN + ")+|(?:headbop|bop)(?:=\\d{2,3})?|rainbow|rb|wave|shake|shk|bounce|glow|pulse|glitch|swing|spin|jelly|drunk|scramble|ghost|" + single + "|colou?r=(?:" + HEX + "|[a-z]+)";
+const TOK = tokPattern(COLOR);
+// Splitting modifiers that were already matched with TOK (the text after them is cut off, so no look-ahead)
+const TOK_SPLIT = tokPattern(COLOR_IN);
 const DEFAULT_BPM = 75;
 const SEP = "(?:\\/|(?<=\\)))"; // a "/" between modifiers; optional right after gradient(...)
 let BBID = 0;
@@ -609,17 +638,19 @@ function inline(str, st, out, used) {
       for (; j < str.length; j++) { if (str[j] === "\\") { j++; continue; } if (str[j] === open) depth++; else if (str[j] === close && --depth === 0) break; }
       if (j < str.length) {
         const ns = { ...st };
-        for (const mm of sm[2].matchAll(new RegExp("(" + TOK + ")" + SEP, "gi"))) {
+        for (const mm of sm[2].matchAll(new RegExp("(" + TOK_SPLIT + ")" + SEP, "gi"))) {
           const tok = mm[1], t = tok.toLowerCase();
-          const hexes = t.match(/#[0-9a-f]{3,8}/g) || [];
-          if (t.startsWith("gradient") || (t[0] === "#" && t.includes(">"))) { ns.grad = hexes.map(hexRgb); if (ns.grad.length === 1) { ns.color = hexes[0]; delete ns.grad; } else used.add("gradient"); }
+          if (t.startsWith("gradient") || t.includes(">")) {
+            const hexes = t.replace(/^gradient\(|\)$/g, "").split(/[>\/,]/).filter(Boolean).map(colorHex);
+            ns.grad = hexes.map(hexRgb); if (ns.grad.length === 1) { ns.color = hexes[0]; delete ns.grad; } else used.add("gradient");
+          }
           else if (/^bil/.test(t)) {
             const dir = t === "billboard" || t === "bill" ? "l" : t === "bilr" ? "r" : t === "bilu" ? "u" : "d";
             ns.bb = { ...(ns.bb || {}), [dir]: true }; ns.bbId = ns.bbId || ++BBID; used.add("billboard");
           }
           else if (/^font[a-z]+$/.test(t)) { const c = t.slice(4); if (FONTS[c]) ns.font = c; }
-          else if (t[0] === "#") ns.color = t;
-          else if (t.startsWith("col")) ns.color = tok.split("=")[1];
+          else if (/^colou?r=/.test(t)) ns.color = tok.split("=")[1];
+          else if (!FX_ALIAS[t.split("=")[0]]) ns.color = colorHex(t); // #hex, CSS name or Python code
           else {
             const name = t.split("=")[0], k = FX_ALIAS[name];
             ns.fx = new Set([...(ns.fx || []), k]); used.add(k);
