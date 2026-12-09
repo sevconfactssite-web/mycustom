@@ -34,3 +34,5 @@ None of this is used by the plugin. BetterDiscord only loads `MyCustom.plugin.js
 | [`font_limit.hack`](font_limit.hack) | Hack | The 8 MB font limit |
 | [`emoji_limit.nut`](emoji_limit.nut) | Squirrel | The 2 MB emoji limit |
 | [`max_swing.boo`](max_swing.boo) | Boo | The 15 degree swing limit |
+
+Each file is pinned to its language in [`.gitattributes`](../.gitattributes), so GitHub counts it even when the extension is ambiguous.
