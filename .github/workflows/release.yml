@@ -1,0 +1,71 @@
+# Publishes a GitHub Release whenever the @version in MyCustom.plugin.js changes on main.
+# To release: bump "@version" in the plugin header, add a section to CHANGELOG.md, push to main.
+# Installed copies of the plugin pick the new release up through their built-in auto-updater.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [MyCustom.plugin.js, CHANGELOG.md, legacy/**, .github/workflows/release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # One-time import of the old zips that used to sit in the repo root. Safe to re-run.
+      - name: Publish legacy releases
+        run: |
+          shopt -s nullglob
+          for zip in legacy/mycustom-v*.zip; do
+            tag="$(basename "$zip" .zip)"; tag="${tag#mycustom-}"
+            if gh release view "$tag" >/dev/null 2>&1; then echo "$tag exists"; continue; fi
+            gh release create "$tag" "$zip" --target "$GITHUB_SHA" --latest=false \
+              --title "MyCustom $tag" \
+              --notes "Older beta, imported from the zip that used to live in the repo. Download the newest release instead."
+          done
+
+      - name: Read version
+        id: v
+        run: |
+          ver="$(sed -nE 's/^ \* @version[[:space:]]+([^[:space:]]+).*/\1/p' MyCustom.plugin.js | head -n1)"
+          [ -n "$ver" ] || { echo "No @version in MyCustom.plugin.js"; exit 1; }
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "tag=v$ver" >> "$GITHUB_OUTPUT"
+          if gh release view "v$ver" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Build zip and notes
+        if: steps.v.outputs.exists != 'true'
+        run: |
+          ver="${{ steps.v.outputs.version }}"
+          mkdir -p dist/pkg/assets
+          cp MyCustom.plugin.js README.md LICENSE CHANGELOG.md dist/pkg/
+          cp assets/*.png dist/pkg/assets/
+          cp playground/index.html dist/pkg/playground.html
+          (cd dist/pkg && zip -q -r "../mycustom-v$ver.zip" .)
+          cp MyCustom.plugin.js dist/
+          # Release notes = this version's section of CHANGELOG.md
+          awk -v v="$ver" '
+            /^## / { if (on) exit; if (index($0, v)) { on=1; next } }
+            on { print }
+          ' CHANGELOG.md > dist/notes.md
+          [ -s dist/notes.md ] || echo "MyCustom v$ver" > dist/notes.md
+          cat dist/notes.md
+
+      - name: Create release
+        if: steps.v.outputs.exists != 'true'
+        run: |
+          gh release create "${{ steps.v.outputs.tag }}" \
+            dist/MyCustom.plugin.js "dist/mycustom-v${{ steps.v.outputs.version }}.zip" \
+            --target "$GITHUB_SHA" --latest \
+            --title "MyCustom ${{ steps.v.outputs.tag }}" \
+            --notes-file dist/notes.md

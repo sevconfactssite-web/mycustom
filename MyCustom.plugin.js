@@ -1,8 +1,10 @@
 /**
  * @name MyCustom
  * @description Animated text, personal emojis and custom fonts for your messages. Turns your message into a transparent animated image that looks like a normal message. Write (wave/text), (#ff0000/text), /nudge and more, then press Enter.
- * @version 0.3.3-beta
+ * @version 0.4.0-beta
  * @author SevconFactsYoutube
+ * @website https://github.com/sevconfactssite-web/mycustom
+ * @source https://github.com/sevconfactssite-web/mycustom/blob/main/MyCustom.plugin.js
  */
 
 /* How it works
@@ -32,6 +34,7 @@
  *   /nudge                 MSN-style nudge: shakes hard for half a second, then stays still
  *   Odd ones: (spin/text) (jelly/text) (drunk/text) (scramble/text) (ghost/text)
  *   /cz                    force conversion even with no effects
+ *   -- text                start a message with -- to send it as an image (same as /cz)
  * My emojis: add pictures in the plugin settings, then type .name. anywhere (no Nitro needed).
  * Emojis: normal emojis are drawn as Discord's Twemoji images; server emojis (also animated) work too.
  * Discord markdown still works: # ## ### -# > - 1. ** * __ ~~ ` ```
@@ -45,11 +48,29 @@ function loadData(key) {
   return v;
 }
 
+/* ---------- updates (GitHub Releases) ---------- */
+const REPO = "sevconfactssite-web/mycustom";
+const PLUGIN_FILE = "MyCustom.plugin.js";
+const UPDATE_EVERY_MS = 6 * 60 * 60 * 1000;
+// "v0.4.0-beta" -> [0, 4, 0]
+function versionParts(v) { return String(v || "").trim().replace(/^v/i, "").split(/[-+ ]/)[0].split(".").map(n => parseInt(n, 10) || 0); }
+function isNewer(a, b) {
+  const x = versionParts(a), y = versionParts(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; }
+  return false;
+}
+// BetterDiscord's own fetch skips Discord's CORS rules; fall back to the browser's fetch on older versions
+async function netFetch(url, opts) {
+  if (BdApi.Net && typeof BdApi.Net.fetch === "function") { try { return await BdApi.Net.fetch(url, opts); } catch (e) { console.warn("[MyCustom] BdApi.Net.fetch failed, trying fetch", e); } }
+  return fetch(url, opts);
+}
+
 module.exports = class MyCustom {
   constructor(meta) { this.meta = meta; }
 
   start() {
-    this.settings = Object.assign({ loopSeconds: 1.4, maxWidth: 550 }, loadData("settings") || {});
+    this.settings = Object.assign({ loopSeconds: 1.4, maxWidth: 550, autoUpdate: "auto" }, loadData("settings") || {});
+    this.startUpdater();
     PERSONAL = loadData("emojis") || {};
     FONTS = loadData("fonts") || {};
     for (const code of Object.keys(FONTS)) registerFont(code);
@@ -70,9 +91,101 @@ module.exports = class MyCustom {
   }
 
   stop() {
+    clearTimeout(this.updateTimer); clearInterval(this.updateInterval);
     BdApi.Patcher.unpatchAll(NS);
     for (const code of Object.keys(FONT_FACES)) unregisterFont(code);
     if (this.unpatchMenu) { this.unpatchMenu(); this.unpatchMenu = null; }
+  }
+
+  /* ---------- auto-update ---------- */
+  startUpdater() {
+    const current = this.meta.version;
+    const last = loadData("lastVersion");
+    if (last !== current) {
+      BdApi.Data.save(NS, "lastVersion", current);
+      if (last && isNewer(current, last)) this.showWhatsNew(current);
+    }
+    this.updateTimer = setTimeout(() => this.checkForUpdate(false), 8000);
+    this.updateInterval = setInterval(() => this.checkForUpdate(false), UPDATE_EVERY_MS);
+  }
+
+  async latestRelease() {
+    const res = await netFetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } });
+    if (!res.ok) throw new Error("GitHub answered " + res.status);
+    return res.json();
+  }
+
+  // manual = the "Check now" button: always installs, and always says what happened
+  async checkForUpdate(manual) {
+    if (!manual && this.settings.autoUpdate === "off") return;
+    if (this.checking) return;
+    this.checking = true;
+    try {
+      const rel = await this.latestRelease();
+      const latest = rel.tag_name;
+      if (!isNewer(latest, this.meta.version)) {
+        if (manual) BdApi.UI.showToast(`MyCustom is up to date (v${this.meta.version}).`, { type: "success" });
+        return;
+      }
+      if (manual || this.settings.autoUpdate === "auto") return await this.installUpdate(latest);
+      if (this.askedFor === latest) return; // ask once per version per session
+      this.askedFor = latest;
+      BdApi.UI.showConfirmationModal("MyCustom update", [
+        `Version ${latest} is out. You have v${this.meta.version}.`,
+        rel.body ? rel.body.slice(0, 1500) : "",
+      ].filter(Boolean), { confirmText: "Update now", cancelText: "Later", onConfirm: () => this.installUpdate(latest) });
+    } catch (e) {
+      console.warn("[MyCustom] update check failed", e);
+      if (manual) BdApi.UI.showToast("MyCustom: couldn't check for updates. " + e.message, { type: "error" });
+    } finally { this.checking = false; }
+  }
+
+  async installUpdate(tag) {
+    try {
+      const res = await netFetch(`https://raw.githubusercontent.com/${REPO}/${encodeURIComponent(tag)}/${PLUGIN_FILE}`);
+      if (!res.ok) throw new Error("download failed (" + res.status + ")");
+      const code = await res.text();
+      const ver = (code.match(/@version\s+(\S+)/) || [])[1];
+      if (!/@name\s+MyCustom\b/.test(code) || !/module\.exports/.test(code) || !isNewer(ver, this.meta.version)) throw new Error("the downloaded file doesn't look like a newer MyCustom");
+      const fs = require("fs");
+      const file = BdApi.Plugins.folder + "/" + (this.meta.filename || PLUGIN_FILE);
+      fs.writeFileSync(file, code); // BetterDiscord sees the change and reloads the plugin
+      BdApi.UI.showToast(`MyCustom updated to v${ver}.`, { type: "success", timeout: 5000 });
+    } catch (e) {
+      console.error("[MyCustom] update failed", e);
+      BdApi.UI.showToast("MyCustom: update failed. " + e.message, { type: "error" });
+    }
+  }
+
+  async showWhatsNew(version) {
+    let notes = "";
+    try {
+      const res = await netFetch(`https://api.github.com/repos/${REPO}/releases/tags/v${encodeURIComponent(version)}`, { headers: { Accept: "application/vnd.github+json" } });
+      if (res.ok) notes = ((await res.json()).body || "").slice(0, 2000);
+    } catch { }
+    BdApi.UI.alert(`MyCustom updated to v${version}`, notes || "Updated. See the releases page on GitHub for what's new.");
+  }
+
+  updatePanel() {
+    const box = document.createElement("div");
+    box.style.cssText = "display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--background-modifier-accent,#4e5058);padding-top:12px";
+    const h = document.createElement("div"); h.textContent = `Updates — you have v${this.meta.version}`;
+    h.style.cssText = "font-weight:600;font-size:14px";
+    const r = document.createElement("div"); r.style.cssText = "display:flex;flex-wrap:wrap;gap:10px;align-items:center";
+    const sel = document.createElement("select");
+    sel.style.cssText = "padding:5px 8px;border-radius:4px;border:1px solid var(--background-modifier-accent,#4e5058);background:var(--background-secondary,#2b2d31);color:inherit";
+    for (const [v, l] of [["auto", "Update automatically"], ["ask", "Ask me first"], ["off", "Don't check"]]) {
+      const o = document.createElement("option"); o.value = v; o.textContent = l; sel.append(o);
+    }
+    sel.value = this.settings.autoUpdate;
+    sel.onchange = () => { this.settings.autoUpdate = sel.value; BdApi.Data.save(NS, "settings", this.settings); };
+    const btn = document.createElement("button"); btn.textContent = "Check now";
+    btn.style.cssText = "padding:6px 12px;border-radius:4px;border:0;background:var(--brand-500,#5865f2);color:#fff;cursor:pointer";
+    btn.onclick = () => this.checkForUpdate(true);
+    const link = document.createElement("a"); link.textContent = "All releases"; link.href = `https://github.com/${REPO}/releases`; link.target = "_blank";
+    r.append(sel, btn, link);
+    box.append(h, r);
+    return box;
   }
 
   /* ---------- right-click menu in the message box ---------- */
@@ -149,6 +262,7 @@ module.exports = class MyCustom {
     wrap.append(row("Loop length", "loopSeconds", 0.6, 4, 0.2, " s"), row("Max width", "maxWidth", 200, 550, 10, " px"));
     wrap.append(this.fontPanel());
     wrap.append(this.emojiPanel());
+    wrap.append(this.updatePanel());
     // Keep typing inside these fields. Without this, Discord and BetterDiscord grab the keys
     // (for example the plugin search box behind this window). Escape still closes the window.
     const keep = e => { if (e.key !== "Escape" && e.target.matches("input, textarea")) e.stopPropagation(); };
@@ -262,6 +376,7 @@ module.exports = class MyCustom {
 
   /* ---------- trigger ---------- */
   wantsConversion(text) {
+    if (IMAGE_PREFIX.test(text)) return true; // "-- text" always becomes an image
     if (/(^|\s)\/(cz|shk|shake|rb|rainbow|wave|type|swing|bop|headbop|nudge|billboard|bill|bilr|bilu|bild|spin|jelly|drunk|scramble|ghost)(?=\s|$)/i.test(text)) return true;
     if (/[\[({<](rainbow|rb|wave|shake|shk|bounce|glow|pulse|glitch|headbop|bop|swing|spin|jelly|drunk|scramble|ghost|colou?r=[^\])}>]+)[\])}>]/i.test(text)) return true;
     if (new RegExp("[\\[({<](?:(?:" + TOK + ")" + SEP + ")+", "i").test(text)) return true; // (#f00/wave/text)
@@ -352,8 +467,12 @@ function hexRgb(h) {
   return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) || 0);
 }
 
+// "-- hello" at the very start of a message: send it as an image, and drop the "--"
+const IMAGE_PREFIX = /^[ \t]*--(?=\s)(?=\s*\S)[ \t]*\n?/;
+
 function parse(src) {
   const flags = new Set();
+  src = src.replace(IMAGE_PREFIX, "");
   src = src.replace(/(?<=^|[ \t])\/(cz|shk|shake|rb|rainbow|wave|type|swing|bop|headbop|nudge|billboard|bill|bilr|bilu|bild|spin|jelly|drunk|scramble|ghost)(?=\s|$)[ \t]?/gim, (m, f) => { const k = FLAG_ALIAS[f.toLowerCase()]; if (k) flags.add(k); return ""; });
   const used = new Set(flags);
   const lines = []; let inCode = false;

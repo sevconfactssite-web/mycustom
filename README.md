@@ -1,69 +1,142 @@
-# Getting started with MyCustom
-Please download the respective newest version of the application. All versions of the program are listed below.
-## 1. Install
+<p align="center"><img src="assets/mycustom-logo.png" width="420" alt="MyCustom"></p>
 
-1. Install BetterDiscord from betterdiscord.app.
-2. Download **MyCustom.plugin.js** (it's in the zip).
-3. In Discord, go to User Settings → BetterDiscord → Plugins → **Open Plugins Folder**, and drop the file in. 
+<h1 align="center">MyCustom</h1>
+<p align="center"><b>Animated text, personal emojis and custom fonts for Discord.</b><br>
+A BetterDiscord plugin that turns your message into a transparent animated image that looks just like a normal message.</p>
+
+<p align="center"><a href="https://github.com/sevconfactssite-web/mycustom/releases/latest"><b>⬇ Download the latest version</b></a> · <a href="CHANGELOG.md">What's new</a> · <a href="https://github.com/sevconfactssite-web/mycustom/releases">All releases</a></p>
+
+> **Beta.** Formerly called Customizant. Things may break, especially after Discord updates. Please report bugs!
+
+## What it does
+
+Type a message with effects and press Enter. MyCustom renders it with your Discord theme colors, font and size, and puts it in your upload tray as a transparent animated WebP. Press Enter again to send. People see a message that waves, shakes, glows or scrolls. Only **you** need the plugin.
+
+Messages without effects are sent normally. Start a message with `-- ` to send it as an image anyway.
+
+## Install
+
+1. Install [BetterDiscord](https://betterdiscord.app).
+2. Download **MyCustom.plugin.js** from the [latest release](https://github.com/sevconfactssite-web/mycustom/releases/latest).
+3. In Discord: **User Settings → BetterDiscord → Plugins → Open Plugins Folder**, and drop the file in.
 4. Switch **MyCustom** on.
--# Upgrading from Customizant? Delete the old Customizant.plugin.js first. Your emojis, fonts and settings carry over.
-(Stuck? Check https://www.youtube.com/watch?v=opcJOPKWJb8 (skip to 1:10))
 
-## 2. Send your first message
-1. Type `(wave/hello everyone)` and press **Enter**.
-2. The plugin turns it into an animated image and puts it in your upload tray.
-3. Press **Enter** again to send it.
-Messages without effects are sent normally, as plain text. Add `/cz` to turn a message into an image anyway.
+Stuck? This [video](https://www.youtube.com/watch?v=opcJOPKWJb8) walks through it (skip to 1:10).
 
-## 3. How the codes work
-- Effect: `(wave/text)`
-- Color: `(#ff0000/text)`
-- Stack as many as you like, with the text always last: `(#ff0000/wave/glow/text)`
-- Nest them: `(wave/hi (shake/there))`
-- Any bracket works: `()` `[]` `{}` `<>`
-- The long form works too: `(wave)text(/wave)`
-- Want a symbol to stay as text? Put a backslash in front: `\(wave/text)`
-- No codes: select text, right-click the message box → **MyCustom** (Effects, Color, Gradient, Font, Whole message)
-## 4. Effects
-- `(rb/text)` or `:two words:` rainbow
-- `(wave/text)` letters ripple up and down
-- `(shake/text)` letters jitter
-- `(bounce/text)` letters hop one by one
-- `(glow/text)` pulsing glow
-- `(pulse/text)` fades in and out
-- `(glitch/text)` RGB glitches
-- `(spin/text)` each letter spins, one after another
-- `(jelly/text)` squish and stretch
-- `(drunk/text)` letters sway and stumble
-- `(scramble/text)` hacker-style decode
-- `(ghost/text)` floats with faded echoes
-- `(swing/text)` eased swinging
-- `(bop/text)` headbop, squashes on every beat (75 BPM). Set the speed: `(bop=120/text)`
-- `(bill/text)` billboard, that part scrolls in its own window. `(bilr/…)` right, `(bilu/…)` up, `(bild/…)` down. Stack them: `(bill/bilu/text)`
+### Updates
 
-## 5. Colors
-- Any hex color: `(#ff0000/text)`
-- Gradient, as many colors as you like: `(#ff0000>#ffd23f>#0000ff/text)`
-- Or: `(gradient(#ff0000/#0000ff)text)`
-## 6. Whole message
+MyCustom updates itself. It checks for a new release when Discord starts and every 6 hours. In **plugin settings ⚙️ → Updates** you can switch to **Ask me first** or **Don't check**, or press **Check now**.
+
+### Upgrading from Customizant
+
+Delete the old **Customizant.plugin.js** from your plugins folder before adding **MyCustom.plugin.js**, or both will run at once. Your settings, emojis and fonts carry over automatically.
+
+## How to use it
+
+Wrap text in an effect, with the text always last:
+
+```
+(wave/hello)
+(#ff0000/hello)
+(#ff0000/wave/hello)        ← stack as many as you like
+(wave/hi (shake/there))     ← nesting works too
+```
+
+Any bracket works: `()` `[]` `{}` `<>`. Prefer menus? Select text, **right-click the message box → MyCustom**.
+
+### Effects
+
+| Code | Effect |
+|---|---|
+| `(rb/text)` or `:two words:` | Rainbow |
+| `(wave/text)` | Letters ripple up and down |
+| `(shake/text)` | Letters jitter |
+| `(bounce/text)` | Letters hop one by one |
+| `(glow/text)` | Pulsing glow |
+| `(pulse/text)` | Fades in and out |
+| `(glitch/text)` | RGB glitches |
+| `(spin/text)` | Each letter spins, one after another |
+| `(jelly/text)` | Squish and stretch |
+| `(drunk/text)` | Letters sway and stumble |
+| `(scramble/text)` | Hacker-style decode |
+| `(ghost/text)` | Floats with faded echoes |
+| `(swing/text)` | Eased swinging |
+| `(bop/text)` or `(bop=120/text)` | Headbop: squashes on every beat (default 75 BPM) |
+| `(bill/text)` `(bilr/text)` `(bilu/text)` `(bild/text)` | Billboard on just that part: a little scrolling window. Stack: `(bill/bilu/text)` |
+
+### Colors
+
+| Code | Result |
+|---|---|
+| `(#ff0000/text)` | Any hex color |
+| `(#ff5e62>#ffd23f>#00c6ff/text)` | Flowing gradient, as many colors as you like |
+| `(gradient(#f0f/#0ff)/text)` | Same, other spelling (the `/` after the bracket is optional) |
+
+### Whole message
+
 Put these anywhere in your message:
-- `/nudge` MSN-style nudge, shakes hard once, then stays still
-- `/shake` everything shakes
-- `/rb` `/wave` `/swing` `/bop` rainbow, wave, swing or headbop everything
-- `/spin` `/jelly` `/drunk` `/scramble` `/ghost` the odd ones, for everything
-- `/type` typewriter
-- `/billboard` or `/bill` scrolls left, `/bilr` right, `/bilu` up, `/bild` down
-  - Stack them: `/bill /bilu` diagonal, `/bill /bilr` back and forth, `/bilu /bild` bobs up and down
-- `/cz` makes an image even with no effects
-Combine as many as you like: `/shake /rb`
 
-## 7. Make it yours
-In plugin settings ⚙️:
-- **My emojis:** add a picture, then type `.name.` anywhere, in any server or DM. Animated GIFs keep moving.
-- **My fonts:** add a font, then use `(fonta/text)`. It goes from fonta to fontb … fontz, and then fontaa, fontab and so on.
-- **Loop length** and **Max width** (lower it if your messages look small).
+| Flag | Effect |
+|---|---|
+| `/nudge` | MSN-style nudge: shakes hard, then stays still |
+| `/shake` | Everything shakes |
+| `/rb` `/wave` `/swing` `/bop` | Rainbow / wave / swing / headbop everything |
+| `/spin` `/jelly` `/drunk` `/scramble` `/ghost` | The odd ones, for everything |
+| `/type` | Typewriter |
+| `/billboard` or `/bill` `/bilr` `/bilu` `/bild` | Scrolling sign: left, right, up, down. Stack them: `/bill /bilu` = diagonal, `/bill /bilr` = back and forth |
+| `/cz` | Turn the message into an image even with no effects |
 
-## 8. Also works
-- Discord formatting: **bold**, *italic*, __underline__, ~~strike~~, `code`, # headings, -# subtext, > quotes, lists
-- Normal emojis and server emojis (animated too)
-- A message with only emojis becomes big jumbo emojis
+### Send anything as an image
+
+Start the message with two dashes and a space:
+
+```
+-- this goes out as an image
+```
+
+The `--` is removed. It works with or without effects, same as `/cz`. `--` in the middle of a message, or `--word` with no space, is left alone.
+
+### Personal emojis
+
+Add your own pictures under **plugin settings ⚙️ → My emojis**, then type `.name.` in any message (the file name becomes the emoji name: `catjam.png` → `.catjam.`), in any server or DM. Animated GIFs and WebPs keep moving. They're your own images, so they travel with you everywhere.
+
+### Fonts
+
+Add fonts under **plugin settings ⚙️ → My fonts**. The first one becomes `fonta`, then `fontb` … `fontz`, `fontaa`, `fontab` and so on.
+
+```
+(fonta/hello)
+(fontb/#ff0000/wave/hello)
+```
+
+### Discord formatting still works
+
+`**bold**`, `*italic*`, `__underline__`, `~~strike~~`, `` `code` ``, code blocks, `# headings`, `-# subtext`, `> quotes`, lists. Normal and server emojis render as real emoji images. Put a backslash before a symbol to keep it as plain text: `\(wave/text)`.
+
+## Good to know
+
+- When someone replies to your message, Discord's reply preview shows "Click to see attachment" instead of the text.
+- On screens with Windows display scaling above 100% (or Discord zoomed in), the text can look slightly softer than normal text. If it looks small, lower **Max width** in the plugin settings so it fits the chat.
+- The text color is baked into the image. It matches **your** theme, so it looks best for people using the same theme.
+- Client mods like BetterDiscord are against Discord's Terms of Service. Use at your own risk.
+- If BetterDiscord breaks after a Discord update, close Discord fully and run the BetterDiscord installer with **Repair**.
+
+## Playground
+
+[`playground/index.html`](playground/index.html) is a web page for trying codes and previewing how a message will look. It's also in each release zip as `playground.html`.
+
+## Making a release
+
+1. Bump `@version` at the top of `MyCustom.plugin.js`.
+2. Add a `## v<version>` section to [CHANGELOG.md](CHANGELOG.md).
+3. Push to `main`.
+
+The [Release workflow](.github/workflows/release.yml) then publishes a GitHub Release with `MyCustom.plugin.js` and a zip, using the changelog section as the notes. Everyone's plugin picks it up through auto-update.
+
+## Reporting bugs
+
+Open an issue with a screenshot and, if possible, the red error lines from the console (**Ctrl+Shift+I → Console**) that start with `[MyCustom]`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
